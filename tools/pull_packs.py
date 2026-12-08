@@ -1,6 +1,6 @@
 """Pull the track / environment packs of NFS No Limits from an Android device or emulator into ../packs.
 
-usage: pull_packs.py [--serial 127.0.0.1:5555] [--dry-run]
+usage: pull_packs.py [--serial HOST:PORT] [--dry-run]   (default: the connected device, or the BlueStacks adb port)
 Reads the device's packs/config/manifest.sb, selects packs tagged tracks_region*, remap_*, prefabs (event layer scenes), vfx (particle effects), textures_environments,
 props_textures or models_environments, and pulls <id>.pack plus <id>/ (installed cabinets). Packs that ship inside
 the APK (InstalledFromBundle, no .pack on the device) are extracted from base.apk."""
@@ -12,6 +12,25 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PKG = 'com.ea.game.nfs14_row'
 DEV = f'/sdcard/Android/data/{PKG}/files/packs'
 TAGS = re.compile(r'(^|\s)(tracks_region\S*|remap_\S+|prefabs|vfx|textures_environments|props_textures|models_environments)(\s|$)')
+
+
+def find_serial():
+    """The connected adb device; otherwise connect to the adb port BlueStacks writes into bluestacks.conf."""
+    def devices():
+        out = subprocess.run(['adb', 'devices'], capture_output=True, text=True).stdout.splitlines()[1:]
+        return [l.split()[0] for l in out if l.strip().endswith('device')]
+    found = devices()
+    if '127.0.0.1:5555' not in found:
+        subprocess.run(['adb', 'connect', '127.0.0.1:5555'], capture_output=True); found = devices()
+    if not found:
+        conf = '/Users/Shared/Library/Application Support/BlueStacks/bluestacks.conf'
+        ports = re.findall(r'status\.adb_port="(\d+)"', open(conf).read()) if os.path.exists(conf) else []
+        for port in dict.fromkeys(ports + ['5555']):
+            subprocess.run(['adb', 'connect', f'127.0.0.1:{port}'], capture_output=True)
+        found = devices()
+    if not found: sys.exit('no adb device: start BlueStacks (the game itself does not need to run)')
+    # 127.0.0.1:5555 is the usual BlueStacks instance; other instances get other ports (e.g. 5615)
+    return next((d for d in found if d == '127.0.0.1:5555'), next((d for d in found if d.startswith('127.0.0.1:')), found[0]))
 
 
 def adb(serial, *args, check=True):
@@ -35,10 +54,12 @@ def manifest_entries(path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--serial', default='127.0.0.1:5555')
+    ap.add_argument('--serial', default=None)
     ap.add_argument('--out', default=os.path.join(HERE, '..', 'packs'))
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
+    a.serial = a.serial or find_serial()
+    print('device', a.serial)
     os.makedirs(a.out, exist_ok=True)
     man = os.path.join(a.out, 'manifest.sb')
     adb(a.serial, 'pull', f'{DEV}/config/manifest.sb', man)

@@ -18,7 +18,7 @@
 ## 脚本
 
 ```bash
-python3 tools/pull_packs.py              # 从模拟器（adb 127.0.0.1:5555）重新拉取地图包到 packs/
+python3 tools/pull_packs.py              # 从模拟器重新拉取地图包到 packs/（自动找 adb 设备，BlueStacks 换实例后端口会变）
 python3 tools/export_map.py              # packs/ → glb/（静态场景几何 + 贴图）
 python3 tools/export_tracks.py           # packs/ → viewer/data/（赛道样条线、路宽、比赛检查点；原版地图 + 限定版目录条目）
 python3 tools/export_web_scene.py        # packs/ → viewer/scene/（原赛道渲染：场景 + 光照贴图，base64 GLB；含限定版，--no-events 跳过）
@@ -30,6 +30,7 @@ python3 tools/export_fx.py               # packs/ → viewer/fx/（限定地图�
 - **地图：** 11 张原版地图（Region 05 游戏里没有赛道），下面单独一组"限定地图"：圣诞 2022、万圣节 2024、冬季 2024（Hopebridge），万圣节 2023（Mountain，血月），万圣节 2022（Desert），圣诞 2023（Rural）。限定版的比赛路线和原版相同，选中后自动切到"原赛道"渲染。
 - **渲染：** "示意"是按海拔、坡度或弯道着色的路面；"原赛道"加载游戏静态场景，用漫反射贴图 × 烘焙光照（Beast lightmap，已应用 scale/bias）+ 发光贴图还原游戏里的样子。
 - **比赛镜头：** 点工具栏的 ▶、比赛卡片上的 ▶ 或"▶ 全程"，沿路面中线匀速跑完。可选追尾、车内、航拍三种视角，车速 120/200/300/400 km/h；HUD 上的小车按钮（或按 H）可以隐藏小橙车，浏览器会记住这个设置。空格暂停，←/→ 拖动进度，Esc 退出；点剖面图也能跳到对应位置。终点有一道横跨比赛车道的红色光幕，冲线时会闪亮。
+- **语言：** 左下角（手机布局在标题栏）可切换中文 / EN，浏览器会记住选择；第一次打开按浏览器语言决定。
 - **标记：** 起点为白色图钉，终点为黑色图钉，比赛结束后的停车点为灰色小图钉。
 
 `export_map.py region04` 这类写法可以只导出名字里包含该字段的地图；`--tex-max 2048` 导出更高分辨率的贴图。
